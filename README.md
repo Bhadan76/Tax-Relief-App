@@ -1,44 +1,105 @@
-# TaxRelief AI (`tax_app`)
+# TaxRelief AI
 
-Flutter mobile UI implementation of the **TaxRelief gpt.** client project built with **GetX** and **MVC architecture**, cleanly layered for upcoming REST API and push-notification integration.
+TaxRelief AI is a Flutter application for exploring tax resources and managing common tax-related tasks. The app uses GetX for state management, dependency registration, and named navigation.
 
-## Architecture Overview
+## Features
+
+- **Onboarding and authentication** — splash, welcome, sign-in, registration, email verification, and password recovery.
+- **Home and navigation** — dashboard, tax resources, recent activity, and the main navigation shell.
+- **Tax services** — IRS contact information, office discovery, state tax agencies, ID.me guidance, payment portals, and helplines.
+- **Documents and fax** — document browsing, IRS forms, PDF editing, fax preparation, sending status, and fax history.
+- **AI chat and articles** — tax chat flows, chat history, and a tax article library.
+- **Account and support** — profile management, privacy, subscriptions, notifications, FAQs, contact support, and legal information.
+
+## Architecture
+
+Application code is grouped into shared infrastructure and feature folders. Existing files are placed in the following structure; folders that do not contain current code are intentionally omitted.
 
 ```text
 lib/
-├── main.dart                     # App bootstrap & GetMaterialApp setup
-└── app/
-    ├── core/                     # Shared theme, colors, typography, assets, strings, validators & widgets
-    ├── data/
-    │   ├── models/               # Typed domain models
-    │   ├── providers/            # ApiClient & MockDataProvider (API-ready seam)
-    │   └── repositories/         # Repository abstraction per feature domain
-    ├── routes/                   # Centralized named route constants & GetPage bindings
-    └── modules/                  # Feature MVC modules (bindings / controllers / views / widgets)
-        ├── onboarding/           # Splash & Welcome
-        ├── auth/                 # Login, Register, Verify Email OTP, Forgot/Reset Password
-        ├── main_shell/           # Persistent bottom nav & AI Chat FAB
-        ├── home/                 # Dashboard, Trial Card, Quick Prompt & Tax Resources
-        ├── notifications/        # Filterable Notification Center & search
-        ├── ai_chat/              # AI Tax Hub, Disclaimer, New Chat, Thread, History & Delete modal
-        ├── subscription/         # Choose Subscription, Upgrade Plan, Subscription Details & Trial Paywall
-        ├── tax_services/         # IRS Contact, IRS Helplines, Nearby Map/Offices, State Agencies, ID.me & Payment Portal
-        ├── documents/            # Recent Uploads, Upload/Delete sheets, Categories, Folder PDFs, IRS Forms & PDF Editor
-        ├── fax/                  # End-to-end 8-step Send Fax flow, Sending/Sent/Failed states & Fax History/Details
-        ├── articles/             # Tax Articles library, Saved filter & Article reader
-        ├── profile/              # Account Profile, Edit Profile, Data & Privacy, Delete Account & Account Deleted
-        └── support/              # Help & FAQs accordion, Contact Support, Ticket Sent & Legal Reader
+├── main.dart
+├── app/
+│   └── routes/
+│       ├── app_pages.dart
+│       └── app_routes.dart
+├── core/
+│   ├── constants/
+│   ├── network/
+│   │   └── api_client.dart
+│   ├── theme/
+│   ├── utils/
+│   └── widgets/
+├── data/
+│   └── datasources/
+│       └── mock_data_provider.dart
+└── features/
+    ├── ai_chat/
+    ├── articles/
+    ├── authentication/
+    ├── documents/
+    ├── fax/
+    ├── home/
+    ├── main_shell/
+    ├── notifications/
+    ├── onboarding/
+    ├── profile/
+    ├── subscription/
+    ├── support/
+    └── tax_services/
 ```
 
-## Implemented Flows
+### Feature folders
 
-- **64-screen Figma UI coverage**: Onboarding, Auth & Account Recovery, Dashboard, Notifications, AI Tax Assistant, Subscriptions & Paywalls, Tax Services & Locator, Documents Vault & PDF Editor, Complete Fax Workflow, Articles, Account/Privacy Management, and Help/Support/Legal views.
-- **API Integration Ready**: Controllers consume repositories (`AuthRepository`, `HomeRepository`, `NotificationRepository`, `ChatRepository`, `SubscriptionRepository`, `TaxServicesRepository`, `DocumentsRepository`, `ArticlesRepository`, `SupportRepository`), keeping UI decoupled from networking so `MockDataProvider` can be swapped incrementally with live `ApiClient` endpoints.
+Feature presentation code is organized under `features/<feature>/presentation/`, with existing controllers, GetX bindings, pages, and reusable widgets where applicable.
 
-## Running & Verification
+Feature-specific data models and repository implementations currently exist for:
+
+- `ai_chat`
+- `articles`
+- `authentication`
+- `documents`
+- `home`
+- `notifications`
+- `subscription`
+- `support`
+- `tax_services`
+
+The `fax`, `main_shell`, `onboarding`, and `profile` features currently contain presentation code without their own data folders. Some features use repositories or models owned by another feature; those implementations remain shared rather than duplicated.
+
+### Architecture notes
+
+- `core/` contains shared constants, network configuration, theme, utilities, and widgets.
+- `data/datasources/mock_data_provider.dart` is shared by the existing feature repositories.
+- `app/routes/` contains the named route definitions and GetX page registry. `main.dart` configures the root `GetMaterialApp`.
+- GetX controllers and bindings remain in each feature's presentation layer.
+- The project has feature-oriented data and presentation folders, but does not currently contain domain entities, repository contracts, or use cases. This structure therefore documents the existing code organization rather than claiming a complete domain-layer implementation of Clean Architecture.
+
+## Getting started
+
+Use a Flutter SDK with a Dart SDK compatible with the constraint in `pubspec.yaml` (`^3.11.4`).
+
+Fetch dependencies:
 
 ```bash
 flutter pub get
+```
+
+Run the app on a connected device or simulator:
+
+```bash
+flutter run
+```
+
+## Verification
+
+Analyze the project:
+
+```bash
 flutter analyze
+```
+
+Run the test suite:
+
+```bash
 flutter test
 ```
