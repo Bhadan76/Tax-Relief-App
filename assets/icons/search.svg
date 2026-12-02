@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="15.4545" height="15.4545" viewBox="0 0 15.4545 15.4545" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="iconamoon:search-light">
+<path id="Vector" d="M13.5221 13.5231L10.7255 10.7265M10.7255 10.7265C11.2039 10.2481 11.5834 9.68021 11.8423 9.05518C12.1012 8.43016 12.2344 7.76026 12.2344 7.08373C12.2344 6.40721 12.1012 5.73731 11.8423 5.11228C11.5834 4.48726 11.2039 3.91934 10.7255 3.44097C10.2471 2.96259 9.67923 2.58312 9.05421 2.32423C8.42918 2.06534 7.75928 1.93208 7.08276 1.93208C6.40623 1.93208 5.73633 2.06534 5.11131 2.32423C4.48628 2.58312 3.91837 2.96259 3.43999 3.44097C2.47387 4.40709 1.93111 5.71743 1.93111 7.08373C1.93111 8.45003 2.47387 9.76038 3.43999 10.7265C4.40611 11.6926 5.71645 12.2354 7.08276 12.2354C8.44906 12.2354 9.7594 11.6926 10.7255 10.7265Z" stroke-width="1.15909" stroke-linecap="round" stroke-linejoin="round" stroke="url(#paint0_linear_0_108)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_108" x1="7.72663" y1="1.93208" x2="7.72663" y2="13.5231" gradientUnits="userSpaceOnUse">
+<stop stop-opacity="0.45"/>
+<stop offset="0.35" stop-opacity="0.1"/>
+<stop offset="0.65" stop-opacity="0.5"/>
+<stop offset="1" stop-opacity="0.95"/>
+</linearGradient>
+</defs>
+</svg>
