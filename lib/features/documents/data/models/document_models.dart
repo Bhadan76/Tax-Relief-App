@@ -14,12 +14,12 @@ class DocumentFileModel {
   final String category;
   final bool isIrsForm;
 
-  DocumentFileModel copyWith({String? name}) {
+  DocumentFileModel copyWith({String? name, String? category}) {
     return DocumentFileModel(
       id: id,
       name: name ?? this.name,
       timestamp: timestamp,
-      category: category,
+      category: category ?? this.category,
       isIrsForm: isIrsForm,
     );
   }

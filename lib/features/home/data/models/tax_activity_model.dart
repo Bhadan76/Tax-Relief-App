@@ -14,10 +14,16 @@ class TaxActivityModel {
 
   factory TaxActivityModel.fromJson(Map<String, dynamic> json) {
     return TaxActivityModel(
-      id: (json['id'] as String?) ?? '',
+      id: json['id']?.toString() ?? '',
       title: (json['title'] as String?) ?? '',
-      preview: (json['preview'] as String?) ?? '',
-      relativeTime: (json['relative_time'] as String?) ?? '',
+      preview:
+          (json['preview'] as String?) ??
+          (json['lastMessage'] as String?) ??
+          '',
+      relativeTime:
+          (json['relativeTime'] as String?) ??
+          (json['relative_time'] as String?) ??
+          '',
     );
   }
 

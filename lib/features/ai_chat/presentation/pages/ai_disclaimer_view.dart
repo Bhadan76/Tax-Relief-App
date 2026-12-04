@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -8,6 +10,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/ethereal_scaffold.dart';
 import '../controllers/ai_chat_controller.dart';
+import '../../../support/presentation/controllers/support_controller.dart';
 
 /// First-chat AI Disclaimer consent screen.
 class AiDisclaimerView extends GetView<AiChatController> {
@@ -15,6 +18,10 @@ class AiDisclaimerView extends GetView<AiChatController> {
 
   @override
   Widget build(BuildContext context) {
+    final supportController = Get.find<SupportController>();
+    if (!supportController.isMockMode) {
+      unawaited(supportController.loadLegalContent('ai-disclaimer'));
+    }
     return EtherealScaffold(
       gradientStyle: EtherealGradientStyle.home,
       body: SingleChildScrollView(
@@ -198,9 +205,17 @@ class AiDisclaimerView extends GetView<AiChatController> {
                 Get.dialog<void>(
                   AlertDialog(
                     title: const Text('Full AI Disclaimer'),
-                    content: const Text(
-                      'TaxRelief gpt. is designed strictly for educational and organizational assistance. Responses are synthesized from public IRS tax documentation and must not replace guidance from a licensed CPA, tax attorney, or IRS representative.',
-                    ),
+                    content: supportController.isMockMode
+                        ? const Text(
+                            'TaxRelief gpt. is designed strictly for educational and organizational assistance. Responses are synthesized from public IRS tax documentation and must not replace guidance from a licensed CPA, tax attorney, or IRS representative.',
+                          )
+                        : Obx(
+                            () => Text(
+                              supportController.isLegalContentLoading.value
+                                  ? 'Loading the current disclaimer...'
+                                  : supportController.legalContentError.value,
+                            ),
+                          ),
                     actions: [
                       TextButton(
                         onPressed: () => Get.back<void>(),

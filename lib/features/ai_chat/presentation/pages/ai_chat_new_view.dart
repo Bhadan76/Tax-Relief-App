@@ -41,12 +41,14 @@ class AiChatNewView extends GetView<AiChatController> {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(
               children: [
-                Text(
-                  'Hi, ${controller.profile.firstName}! ✨',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                Obx(
+                  () => Text(
+                    'Hi, ${controller.profile.value.firstName}! ✨',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -73,43 +75,52 @@ class AiChatNewView extends GetView<AiChatController> {
             ),
           ),
           const Spacer(),
-          SizedBox(
-            height: 40,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: controller.promptSuggestions.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final suggestion = controller.promptSuggestions[index];
-                final prefixAsset = index == 0
-                    ? AppAssets.searchGrey
-                    : AppAssets.sparkle;
-                return ActionChip(
-                  onPressed: () => controller.sendComposerMessage(suggestion),
-                  backgroundColor: AppColors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  side: const BorderSide(color: AppColors.borderLight),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  avatar: SvgPicture.asset(prefixAsset, width: 14, height: 14),
-                  label: Text(
-                    suggestion,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
+          Obx(
+            () => SizedBox(
+              height: 40,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                scrollDirection: Axis.horizontal,
+                itemCount: controller.promptSuggestions.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final suggestion = controller.promptSuggestions[index];
+                  final prefixAsset = index == 0
+                      ? AppAssets.searchGrey
+                      : AppAssets.sparkle;
+                  return ActionChip(
+                    onPressed: () => controller.sendComposerMessage(suggestion),
+                    backgroundColor: AppColors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    side: const BorderSide(color: AppColors.borderLight),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                  ),
-                );
-              },
+                    avatar: SvgPicture.asset(
+                      prefixAsset,
+                      width: 14,
+                      height: 14,
+                    ),
+                    label: Text(
+                      suggestion,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 8),
           AiComposerBar(
             onSendText: (text) => controller.sendComposerMessage(text),
+            onAttach: controller.pickAttachment,
+            attachmentLabel: controller.attachmentName,
+            onClearAttachment: controller.clearAttachment,
             onCreditBadgeTap: controller.showOutOfCreditsDialog,
           ),
         ],

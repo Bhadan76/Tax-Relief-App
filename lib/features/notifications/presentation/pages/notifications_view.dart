@@ -151,6 +151,18 @@ class NotificationsView extends GetView<NotificationsController> {
             Expanded(
               child: Obx(() {
                 final items = controller.filteredNotifications;
+                if (controller.apiError.isNotEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        controller.apiError.value,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.bodyMuted,
+                      ),
+                    ),
+                  );
+                }
                 if (items.isEmpty) {
                   return Center(
                     child: Text(

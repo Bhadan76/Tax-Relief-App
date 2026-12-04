@@ -1,5 +1,11 @@
+import 'dart:async';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../data/models/document_models.dart';
 import '../../data/repositories/documents_repository.dart';
 import '../../../../app/routes/app_routes.dart';
@@ -17,7 +23,10 @@ class DocumentsController extends GetxController {
   final TextEditingController irsFormSearchController = TextEditingController();
 
   final RxBool isIrsFormsSelected = false.obs;
+  final RxBool isLoading = false.obs;
   final RxBool showEmptyPreview = false.obs;
+  final RxBool responseMappingPending = false.obs;
+  final RxString apiError = ''.obs;
   final RxString categorySearchQuery = ''.obs;
   final RxString folderQuery = ''.obs;
   final RxString irsFormQuery = ''.obs;
@@ -34,7 +43,20 @@ class DocumentsController extends GetxController {
 
   final RxList<DocumentFileModel> allDocuments = <DocumentFileModel>[].obs;
   final RxList<IrsFormModel> irsForms = <IrsFormModel>[].obs;
-  late final List<DocumentCategoryModel> categories;
+  final RxList<DocumentCategoryModel> categories =
+      <DocumentCategoryModel>[].obs;
+
+  static const IrsFormModel _emptyForm = IrsFormModel(
+    id: '',
+    shortBadge: '',
+    formTitle: '',
+    subtitle: '',
+    category: '',
+    pagesCount: 0,
+    revision: '',
+    sizeLabel: '',
+    description: '',
+  );
 
   static const List<String> irsFormCategories = [
     'Popular',
@@ -46,10 +68,35 @@ class DocumentsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    allDocuments.assignAll(_repository.getRecentDocuments());
-    categories = _repository.getCategories();
-    irsForms.assignAll(_repository.getIrsForms());
-    activeCategory.value = categories.first;
+    if (_repository.isMockMode) {
+      allDocuments.assignAll(_repository.getRecentDocuments());
+      categories.assignAll(_repository.getCategories());
+      irsForms.assignAll(_repository.getIrsForms());
+      if (categories.isNotEmpty) activeCategory.value = categories.first;
+    } else {
+      unawaited(loadRemoteData());
+    }
+  }
+
+  Future<void> loadRemoteData() async {
+    if (_repository.isMockMode || isLoading.value) return;
+    isLoading.value = true;
+    apiError.value = '';
+    responseMappingPending.value = false;
+    try {
+      await Future.wait<Object?>([
+        _repository.fetchCategories(),
+        _repository.fetchDocuments(page: 1, limit: 20),
+        _repository.fetchForms(),
+      ]);
+      responseMappingPending.value = true;
+      apiError.value =
+          'The API responded, but the collection has no response examples for displaying documents, categories, or forms.';
+    } on ApiException catch (error) {
+      apiError.value = error.message;
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   List<DocumentFileModel> get visibleDocuments {
@@ -60,7 +107,7 @@ class DocumentsController extends GetxController {
 
   List<DocumentCategoryModel> get filteredCategories {
     final q = categorySearchQuery.value.trim().toLowerCase();
-    if (q.isEmpty) return categories;
+    if (q.isEmpty) return categories.toList();
     return categories
         .where(
           (c) =>
@@ -92,7 +139,7 @@ class DocumentsController extends GetxController {
   IrsFormModel get activeIrsForm {
     return irsForms.firstWhere(
       (f) => f.id == activeIrsFormId.value,
-      orElse: () => irsForms.first,
+      orElse: () => irsForms.isEmpty ? _emptyForm : irsForms.first,
     );
   }
 
@@ -131,12 +178,37 @@ class DocumentsController extends GetxController {
 
   void openIrsFormDetails(IrsFormModel form) {
     activeIrsFormId.value = form.id;
+    if (!_repository.isMockMode) unawaited(_loadFormDetails(form.id));
     Get.toNamed<void>(Routes.irsFormDetails);
   }
 
-  void downloadIrsForm(String formId) {
+  Future<void> _loadFormDetails(String formId) async {
+    try {
+      await _repository.getForm(formId);
+      responseMappingPending.value = true;
+      apiError.value =
+          'The IRS form detail response fields are not documented in the collection.';
+    } on ApiException catch (error) {
+      _showApiError(error);
+    }
+  }
+
+  Future<void> downloadIrsForm(String formId) async {
     final idx = irsForms.indexWhere((f) => f.id == formId);
-    if (idx == -1) return;
+    if (idx == -1 && _repository.isMockMode) return;
+    if (!_repository.isMockMode) {
+      try {
+        await _repository.saveForm(formId: formId, category: 'other');
+        Get.snackbar(
+          'Form Saved',
+          'The form was saved to your documents.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      } on ApiException catch (error) {
+        _showApiError(error);
+      }
+      return;
+    }
     final form = irsForms[idx];
     irsForms[idx] = form.copyWith(isDownloaded: true);
     Get.snackbar(
@@ -149,16 +221,55 @@ class DocumentsController extends GetxController {
   void openUploadDocumentSheet() {
     Get.bottomSheet<void>(
       UploadDocumentSheet(
-        onUploadSelected: (_) {
-          uploadSampleDocument();
-          Get.bottomSheet<void>(
-            UploadSuccessSheet(onUploadAnother: openUploadDocumentSheet),
-            isScrollControlled: true,
-          );
+        onUploadSelected: (mode) {
+          if (_repository.isMockMode) {
+            uploadSampleDocument();
+            Get.bottomSheet<void>(
+              UploadSuccessSheet(onUploadAnother: openUploadDocumentSheet),
+              isScrollControlled: true,
+            );
+          } else {
+            unawaited(_pickAndUploadDocument(mode));
+          }
         },
       ),
       isScrollControlled: true,
     );
+  }
+
+  Future<void> _pickAndUploadDocument(String mode) async {
+    final extensions = mode == 'pdf'
+        ? const ['pdf']
+        : const ['jpg', 'jpeg', 'png'];
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: extensions,
+      );
+      if (file == null) return;
+      final path = file.path;
+      if (path == null) {
+        _showMessage('Upload', 'Unable to access the selected file.');
+        return;
+      }
+      final fileSize = await file.length();
+      if (fileSize != null && fileSize > 25 * 1024 * 1024) {
+        _showMessage('Upload', 'Choose a file that is 25 MB or smaller.');
+        return;
+      }
+      await _repository.uploadDocument(path: path, category: 'other');
+      responseMappingPending.value = true;
+      apiError.value =
+          'Upload succeeded, but the collection does not document the response fields needed to refresh the file list.';
+      Get.bottomSheet<void>(
+        UploadSuccessSheet(onUploadAnother: openUploadDocumentSheet),
+        isScrollControlled: true,
+      );
+    } on PlatformException catch (error) {
+      _showMessage('Upload', error.message ?? 'Unable to select the file.');
+    } on ApiException catch (error) {
+      _showApiError(error);
+    }
   }
 
   void uploadSampleDocument() {
@@ -183,30 +294,78 @@ class DocumentsController extends GetxController {
   void handleDocumentAction(DocumentFileModel doc, String action) {
     switch (action) {
       case 'download':
-        Get.snackbar(
-          'Downloading',
-          '${doc.name} queued for offline download.',
-          snackPosition: SnackPosition.BOTTOM,
-        );
+        unawaited(_openDocumentUrl(doc));
       case 'preview':
-        Get.toNamed<void>(Routes.pdfEditor);
+        if (_repository.isMockMode) {
+          Get.toNamed<void>(Routes.pdfEditor);
+        } else {
+          unawaited(_openDocumentUrl(doc));
+        }
       case 'rename':
         _promptRenameDialog(doc);
       case 'delete':
         Get.bottomSheet<void>(
           DeleteDocumentSheet(
-            onConfirmDelete: () {
-              allDocuments.removeWhere((item) => item.id == doc.id);
-              Get.snackbar(
-                'Deleted',
-                '${doc.name} removed from recent uploads.',
-                snackPosition: SnackPosition.BOTTOM,
-              );
-            },
+            onConfirmDelete: () => unawaited(_deleteDocument(doc)),
           ),
           isScrollControlled: true,
         );
     }
+  }
+
+  Future<void> _openDocumentUrl(DocumentFileModel doc) async {
+    try {
+      await _repository.getDocument(doc.id);
+      final url = await _repository.getDocumentUrl(doc.id);
+      if (!await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      )) {
+        _showMessage('Document', 'Unable to open the temporary file link.');
+      }
+    } on ApiException catch (error) {
+      _showApiError(error);
+    } on FormatException {
+      _showMessage('Document', 'The server returned an invalid file URL.');
+    }
+  }
+
+  Future<void> _deleteDocument(DocumentFileModel doc) async {
+    try {
+      await _repository.deleteDocument(doc.id);
+      allDocuments.removeWhere((item) => item.id == doc.id);
+      _showMessage('Deleted', '${doc.name} removed from recent uploads.');
+    } on ApiException catch (error) {
+      _showApiError(error);
+    }
+  }
+
+  Future<void> _renameDocument(DocumentFileModel doc, String nextName) async {
+    if (_repository.isMockMode) {
+      final index = allDocuments.indexWhere((item) => item.id == doc.id);
+      if (index != -1) allDocuments[index] = doc.copyWith(name: nextName);
+      return;
+    }
+    try {
+      await _repository.updateDocument(
+        documentId: doc.id,
+        name: nextName,
+        category: doc.category,
+      );
+      final index = allDocuments.indexWhere((item) => item.id == doc.id);
+      if (index != -1) allDocuments[index] = doc.copyWith(name: nextName);
+    } on ApiException catch (error) {
+      _showApiError(error);
+    }
+  }
+
+  void _showApiError(ApiException error) {
+    apiError.value = error.message;
+    _showMessage('Documents', error.message);
+  }
+
+  void _showMessage(String title, String message) {
+    Get.snackbar(title, message, snackPosition: SnackPosition.BOTTOM);
   }
 
   void selectEditorTool(String tool) {
@@ -262,12 +421,7 @@ class DocumentsController extends GetxController {
         hintText: 'Enter file name',
         confirmLabel: 'Save',
         onConfirm: (nextName) {
-          if (nextName.isNotEmpty) {
-            final idx = allDocuments.indexWhere((d) => d.id == doc.id);
-            if (idx != -1) {
-              allDocuments[idx] = doc.copyWith(name: nextName);
-            }
-          }
+          if (nextName.isNotEmpty) unawaited(_renameDocument(doc, nextName));
         },
       ),
     );

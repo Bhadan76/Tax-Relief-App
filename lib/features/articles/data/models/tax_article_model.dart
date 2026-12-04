@@ -47,20 +47,42 @@ class TaxArticleModel {
 
   factory TaxArticleModel.fromJson(Map<String, dynamic> json) {
     return TaxArticleModel(
-      id: (json['id'] as String?) ?? '',
-      category: (json['category'] as String?) ?? 'Tax Basics',
+      id: json['id']?.toString() ?? '',
+      category: (json['category'] as String?) ?? '',
       title: (json['title'] as String?) ?? '',
-      tag: (json['tag'] as String?) ?? 'Tax Deductions',
-      readDuration: (json['read_duration'] as String?) ?? '7 min read',
-      thumbnailAsset: (json['thumbnail_asset'] as String?) ?? '',
-      heroAsset: (json['hero_asset'] as String?) ?? '',
+      tag: (json['tag'] as String?) ?? '',
+      readDuration:
+          (json['readDuration'] as String?) ??
+          (json['read_duration'] as String?) ??
+          '',
+      thumbnailAsset:
+          (json['thumbnailUrl'] as String?) ??
+          (json['thumbnail_url'] as String?) ??
+          (json['thumbnail_asset'] as String?) ??
+          '',
+      heroAsset:
+          (json['heroUrl'] as String?) ??
+          (json['hero_url'] as String?) ??
+          (json['hero_asset'] as String?) ??
+          '',
       publishedDate:
-          (json['published_date'] as String?) ?? 'Sunday, • 2 days ago',
-      bodyIntro: (json['body_intro'] as String?) ?? '',
+          (json['publishedDate'] as String?) ??
+          (json['published_date'] as String?) ??
+          '',
+      bodyIntro:
+          (json['bodyIntro'] as String?) ??
+          (json['body_intro'] as String?) ??
+          '',
       bodySectionHeading:
-          (json['body_section_heading'] as String?) ?? 'What is Income Tax?',
-      bodySectionContent: (json['body_section_content'] as String?) ?? '',
-      isSaved: (json['is_saved'] as bool?) ?? false,
+          (json['bodySectionHeading'] as String?) ??
+          (json['body_section_heading'] as String?) ??
+          '',
+      bodySectionContent:
+          (json['bodySectionContent'] as String?) ??
+          (json['body_section_content'] as String?) ??
+          '',
+      isSaved:
+          (json['isSaved'] as bool?) ?? (json['is_saved'] as bool?) ?? false,
     );
   }
 

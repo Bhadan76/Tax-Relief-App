@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../data/models/notification_item_model.dart';
 import '../../data/repositories/notification_repository.dart';
 import '../../../../app/routes/app_routes.dart';
@@ -18,11 +21,28 @@ class NotificationsController extends GetxController {
       NotificationCategory.all.obs;
   final RxBool isSearchVisible = false.obs;
   final RxString searchQuery = ''.obs;
+  final RxString apiError = ''.obs;
 
   @override
   void onInit() {
     super.onInit();
     notifications.assignAll(_repository.fetchNotifications());
+    if (!_repository.isMockMode) unawaited(_loadRemoteNotifications());
+  }
+
+  Future<void> _loadRemoteNotifications() async {
+    try {
+      await _repository.loadNotifications();
+      apiError.value =
+          'The API response fields for notifications are not documented in the collection.';
+    } on ApiException catch (error) {
+      apiError.value = error.message;
+      Get.snackbar(
+        'Notifications',
+        error.message,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
   }
 
   int get unreadCount => notifications.where((item) => item.isUnread).length;
@@ -57,20 +77,46 @@ class NotificationsController extends GetxController {
     searchQuery.value = value;
   }
 
-  void markAsRead(String id) {
+  Future<void> markAsRead(String id) async {
     final index = notifications.indexWhere((item) => item.id == id);
     if (index == -1 || !notifications[index].isUnread) return;
+    if (!_repository.isMockMode) {
+      try {
+        await _repository.markRead(id);
+      } on ApiException catch (error) {
+        apiError.value = error.message;
+        Get.snackbar(
+          'Notifications',
+          error.message,
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+    }
     notifications[index] = notifications[index].copyWith(isUnread: false);
   }
 
   void handleNotificationTap(NotificationItemModel item) {
-    markAsRead(item.id);
+    unawaited(markAsRead(item.id));
     if (item.category == NotificationCategory.subscription) {
       Get.toNamed<void>(Routes.trialExpiredPaywall);
     }
   }
 
-  void markAllRead() {
+  Future<void> markAllRead() async {
+    if (!_repository.isMockMode) {
+      try {
+        await _repository.markAllRead();
+      } on ApiException catch (error) {
+        apiError.value = error.message;
+        Get.snackbar(
+          'Notifications',
+          error.message,
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+    }
     notifications.assignAll(
       notifications.map((item) => item.copyWith(isUnread: false)).toList(),
     );

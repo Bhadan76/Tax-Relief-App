@@ -50,9 +50,7 @@ class ForgotPasswordOtpView extends GetView<AuthController> {
               child: Obx(() {
                 final seconds = controller.recoverySecondsLeft.value;
                 return GestureDetector(
-                  onTap: seconds == 0
-                      ? () => controller.startRecoveryCountdown()
-                      : null,
+                  onTap: seconds == 0 ? controller.resendRecoveryCode : null,
                   child: Text(
                     seconds > 0
                         ? 'Send code again ${controller.formatCountdown(seconds)}'
@@ -70,10 +68,13 @@ class ForgotPasswordOtpView extends GetView<AuthController> {
               }),
             ),
             const SizedBox(height: 28),
-            PrimaryPillButton(
-              label: AppStrings.sendCode,
-              height: AppDimensions.buttonHeight,
-              onPressed: controller.submitRecoveryOtp,
+            Obx(
+              () => PrimaryPillButton(
+                label: AppStrings.sendCode,
+                height: AppDimensions.buttonHeight,
+                isLoading: controller.isLoading.value,
+                onPressed: controller.submitRecoveryOtp,
+              ),
             ),
           ],
         ),

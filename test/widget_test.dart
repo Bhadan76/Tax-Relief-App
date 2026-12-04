@@ -76,8 +76,8 @@ import 'package:tax_app/main.dart';
 
 void main() {
   setUp(() {
-    Get.testMode = true;
     Get.reset();
+    Get.testMode = true;
   });
 
   tearDown(() {

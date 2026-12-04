@@ -68,18 +68,26 @@ class _ResetPasswordViewState extends State<ResetPasswordView> {
                 ),
               ),
               const SizedBox(height: 36),
-              Obx(
-                () => RoundedInputField(
-                  label: AppStrings.password,
-                  hintText: '*******',
-                  controller: _currentPasswordController,
-                  obscureText: _controller.obscureCurrentPassword.value,
-                  showObscureToggle: true,
-                  onToggleObscure: _controller.obscureCurrentPassword.toggle,
-                  validator: AppValidators.password,
-                ),
-              ),
-              const SizedBox(height: 22),
+              Obx(() {
+                if (_controller.resetToken.value.isNotEmpty) {
+                  return const SizedBox.shrink();
+                }
+                return Column(
+                  children: [
+                    RoundedInputField(
+                      label: AppStrings.password,
+                      hintText: '*******',
+                      controller: _currentPasswordController,
+                      obscureText: _controller.obscureCurrentPassword.value,
+                      showObscureToggle: true,
+                      onToggleObscure:
+                          _controller.obscureCurrentPassword.toggle,
+                      validator: AppValidators.password,
+                    ),
+                    const SizedBox(height: 22),
+                  ],
+                );
+              }),
               Obx(
                 () => RoundedInputField(
                   label: AppStrings.newPassword,

@@ -121,6 +121,7 @@ class AiChatHistoryView extends GetView<AiChatController> {
                 );
               }
               return ListView.separated(
+                controller: controller.historyScrollController,
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),

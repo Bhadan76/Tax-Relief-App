@@ -96,6 +96,22 @@ class DocumentsView extends GetView<DocumentsController> {
           const SizedBox(height: 18),
           Obx(() {
             final docs = controller.visibleDocuments;
+            if (controller.isLoading.value) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (controller.apiError.isNotEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  controller.apiError.value,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodyMuted,
+                ),
+              );
+            }
             if (docs.isEmpty) {
               return _EmptyDocumentsState(
                 onUploadTap: controller.openUploadDocumentSheet,

@@ -82,7 +82,7 @@ class WelcomeView extends GetView<OnboardingController> {
                       const SizedBox(height: 30),
                       PrimaryPillButton(
                         label: AppStrings.getStarted,
-                        onPressed: controller.goToRegister,
+                        onPressed: controller.goToLogin,
                       ),
                       const SizedBox(height: 14),
                       TextButton(

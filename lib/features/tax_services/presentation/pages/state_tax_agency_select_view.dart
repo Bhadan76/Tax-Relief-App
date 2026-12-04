@@ -90,6 +90,16 @@ class StateTaxAgencySelectView extends GetView<TaxServicesController> {
                 ),
                 const SizedBox(height: 18),
                 Obx(() {
+                  if (controller.apiError.isNotEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Text(
+                        controller.apiError.value,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.bodyMuted,
+                      ),
+                    );
+                  }
                   final quickMatches = controller.quickMatchStates;
                   final others = controller.otherStates;
                   final selected = controller.selectedStateCode.value;

@@ -79,25 +79,50 @@ class _RegisterViewState extends State<RegisterView> {
                 style: AppTextStyles.authHeadline,
               ),
               const SizedBox(height: 28),
-              RoundedInputField(
-                label: AppStrings.fullName,
-                hintText: AppStrings.enterYourFullName,
-                controller: _nameController,
-                validator: (val) =>
-                    AppValidators.requiredField(val, AppStrings.fullName),
+              Obx(
+                () => RoundedInputField(
+                  label: AppStrings.fullName,
+                  hintText: AppStrings.enterYourFullName,
+                  controller: _nameController,
+                  validator: AppValidators.fullName,
+                  externalError: _controller.registerNameError.value.isEmpty
+                      ? null
+                      : _controller.registerNameError.value,
+                  onChanged: (_) => _controller.registerNameError.value = '',
+                ),
               ),
               const SizedBox(height: 16),
-              RoundedInputField(
-                label: AppStrings.emailAddress,
-                hintText: AppStrings.enterYourEmail,
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                validator: AppValidators.email,
+              Obx(
+                () => RoundedInputField(
+                  label: AppStrings.emailAddress,
+                  hintText: AppStrings.enterYourEmail,
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: AppValidators.email,
+                  externalError: _controller.registerEmailError.value.isEmpty
+                      ? null
+                      : _controller.registerEmailError.value,
+                  onChanged: (_) => _controller.registerEmailError.value = '',
+                ),
               ),
               const SizedBox(height: 16),
               _PhoneNumberRow(
                 controller: _controller,
                 phoneController: _phoneController,
+              ),
+              Obx(
+                () => _controller.registerPhoneCodeError.value.isEmpty
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(left: 12, top: 4),
+                        child: Text(
+                          _controller.registerPhoneCodeError.value,
+                          style: AppTextStyles.fieldLabel.copyWith(
+                            fontSize: 11,
+                            color: AppColors.errorRed,
+                          ),
+                        ),
+                      ),
               ),
               const SizedBox(height: 16),
               Obx(
@@ -109,6 +134,11 @@ class _RegisterViewState extends State<RegisterView> {
                   showObscureToggle: true,
                   onToggleObscure: _controller.obscureRegisterPassword.toggle,
                   validator: AppValidators.password,
+                  externalError: _controller.registerPasswordError.value.isEmpty
+                      ? null
+                      : _controller.registerPasswordError.value,
+                  onChanged: (_) =>
+                      _controller.registerPasswordError.value = '',
                 ),
               ),
               const SizedBox(height: 16),
@@ -243,65 +273,74 @@ class _PhoneNumberRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: FormField<String>(
-                initialValue: phoneController.text,
-                validator: AppValidators.phone,
-                builder: (fieldState) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        height: AppDimensions.inputHeight,
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(
-                            AppDimensions.radiusInput,
+              child: Obx(() {
+                final serverError = controller.registerPhoneError.value;
+                return FormField<String>(
+                  initialValue: phoneController.text,
+                  validator: AppValidators.phone,
+                  builder: (fieldState) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: AppDimensions.inputHeight,
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(
+                              AppDimensions.radiusInput,
+                            ),
+                            border: Border.all(
+                              color:
+                                  fieldState.hasError || serverError.isNotEmpty
+                                  ? AppColors.errorRed
+                                  : AppColors.borderInput,
+                            ),
+                            boxShadow: AppDimensions.inputShadow,
                           ),
-                          border: Border.all(
-                            color: fieldState.hasError
-                                ? AppColors.errorRed
-                                : AppColors.borderInput,
-                          ),
-                          boxShadow: AppDimensions.inputShadow,
-                        ),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: TextField(
-                          controller: phoneController,
-                          keyboardType: TextInputType.phone,
-                          textInputAction: TextInputAction.next,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w400,
-                            color: const Color(0xFF1C1B1B),
-                          ),
-                          onChanged: fieldState.didChange,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.zero,
-                            hintText: '82 555 1234',
-                            hintStyle: AppTextStyles.fieldHint,
-                          ),
-                        ),
-                      ),
-                      if (fieldState.hasError) ...[
-                        const SizedBox(height: 4),
-                        Padding(
-                          padding: const EdgeInsets.only(left: 12),
-                          child: Text(
-                            fieldState.errorText ?? '',
-                            style: AppTextStyles.fieldLabel.copyWith(
-                              fontSize: 11,
-                              color: AppColors.errorRed,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: TextField(
+                            controller: phoneController,
+                            keyboardType: TextInputType.phone,
+                            textInputAction: TextInputAction.next,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w400,
+                              color: const Color(0xFF1C1B1B),
+                            ),
+                            onChanged: (value) {
+                              fieldState.didChange(value);
+                              controller.registerPhoneError.value = '';
+                            },
+                            decoration: InputDecoration(
+                              isDense: true,
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                              hintText: '82 555 1234',
+                              hintStyle: AppTextStyles.fieldHint,
                             ),
                           ),
                         ),
+                        if (fieldState.hasError || serverError.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: Text(
+                              serverError.isNotEmpty
+                                  ? serverError
+                                  : fieldState.errorText ?? '',
+                              style: AppTextStyles.fieldLabel.copyWith(
+                                fontSize: 11,
+                                color: AppColors.errorRed,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  );
-                },
-              ),
+                    );
+                  },
+                );
+              }),
             ),
           ],
         ),

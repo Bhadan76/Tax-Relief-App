@@ -118,7 +118,16 @@ class HelpFaqsView extends GetView<SupportController> {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                 children: [
-                  if (items.isEmpty)
+                  if (controller.apiError.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Text(
+                        controller.apiError.value,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.bodyMuted,
+                      ),
+                    )
+                  else if (items.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 28),
                       child: Text(

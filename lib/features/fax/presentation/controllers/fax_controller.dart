@@ -1,15 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../documents/data/models/document_models.dart';
 import '../../../documents/data/repositories/documents_repository.dart';
 import '../../../../app/routes/app_routes.dart';
+import '../../data/repositories/fax_repository.dart';
 
 /// MVC controller orchestrating complete Send a Fax wizard, retry, details, and history.
 class FaxController extends GetxController {
-  FaxController({required DocumentsRepository repository})
-    : _repository = repository;
+  FaxController({
+    required DocumentsRepository repository,
+    required FaxRepository faxRepository,
+  }) : _repository = repository,
+       _faxRepository = faxRepository;
 
   final DocumentsRepository _repository;
+  final FaxRepository _faxRepository;
 
   final TextEditingController docSearchController = TextEditingController();
   final TextEditingController recipientNameController = TextEditingController();
@@ -21,6 +29,7 @@ class FaxController extends GetxController {
   late final List<DocumentFileModel> allDocuments;
 
   final RxList<FaxHistoryItemModel> historyItems = <FaxHistoryItemModel>[].obs;
+  final RxString apiError = ''.obs;
   final RxBool isIrsFormsTab = false.obs;
   final RxString docSearchQuery = ''.obs;
   final RxString selectedCategoryFilter = 'All Categories'.obs;
@@ -43,18 +52,53 @@ class FaxController extends GetxController {
     'IRS Forms',
   ];
 
+  static const DocumentFileModel _emptyDocument = DocumentFileModel(
+    id: '',
+    name: '',
+    timestamp: '',
+    category: '',
+  );
+  static const FaxHistoryItemModel _emptyFax = FaxHistoryItemModel(
+    id: '',
+    documentTitle: '',
+    recipientLabel: '',
+    recipientShort: '',
+    faxNumber: '',
+    timestamp: '',
+    pagesCount: 0,
+    confirmationId: '',
+    status: FaxTransmissionStatus.failed,
+  );
+
   @override
   void onInit() {
     super.onInit();
     steps = _repository.getFaxSteps();
-    allDocuments = _repository.getRecentDocuments();
-    historyItems.assignAll(_repository.getFaxHistory());
+    allDocuments = _faxRepository.isMockMode
+        ? _repository.getRecentDocuments()
+        : const [];
+    if (_faxRepository.isMockMode) {
+      historyItems.assignAll(_repository.getFaxHistory());
+    } else {
+      unawaited(_loadFaxes());
+    }
+  }
+
+  Future<void> _loadFaxes() async {
+    try {
+      await _faxRepository.getFaxes();
+      apiError.value =
+          'Fax history was received, but its response fields are not documented in the collection.';
+    } on ApiException catch (error) {
+      apiError.value = error.message;
+      Get.snackbar('Fax', error.message, snackPosition: SnackPosition.BOTTOM);
+    }
   }
 
   DocumentFileModel get selectedDocument {
     return allDocuments.firstWhere(
       (d) => d.id == selectedDocumentId.value,
-      orElse: () => allDocuments.first,
+      orElse: () => allDocuments.isEmpty ? _emptyDocument : allDocuments.first,
     );
   }
 
@@ -87,7 +131,7 @@ class FaxController extends GetxController {
   FaxHistoryItemModel get activeHistoryItem {
     return historyItems.firstWhere(
       (h) => h.id == selectedHistoryId.value,
-      orElse: () => historyItems.first,
+      orElse: () => historyItems.isEmpty ? _emptyFax : historyItems.first,
     );
   }
 
@@ -140,20 +184,41 @@ class FaxController extends GetxController {
     Get.toNamed<void>(Routes.faxAddDetails);
   }
 
-  void submitFaxDetails() {
-    final recipient = recipientNameController.text.trim().isEmpty
-        ? 'IRS Tax Center'
-        : recipientNameController.text.trim();
-    final faxNum = faxNumberController.text.trim().isEmpty
-        ? '1-855-215-1627'
-        : faxNumberController.text.trim();
+  Future<void> submitFaxDetails() async {
+    final recipient = recipientNameController.text.trim();
+    final faxNum = faxNumberController.text.trim();
+    if (!_faxRepository.isMockMode) {
+      if (selectedDocument.id.isEmpty || recipient.isEmpty || faxNum.isEmpty) {
+        Get.snackbar(
+          'Fax details required',
+          'Select a document and enter the recipient name and fax number.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+      try {
+        await _faxRepository.sendFax(
+          documentId: selectedDocument.id,
+          recipientName: recipient,
+          faxNumber: faxNum,
+          note: additionalNoteController.text.trim(),
+        );
+        Get.toNamed<void>(Routes.faxSending);
+      } on ApiException catch (error) {
+        apiError.value = error.message;
+        Get.snackbar('Fax', error.message, snackPosition: SnackPosition.BOTTOM);
+      }
+      return;
+    }
+    final mockRecipient = recipient.isEmpty ? 'IRS Tax Center' : recipient;
+    final mockFaxNum = faxNum.isEmpty ? '1-855-215-1627' : faxNum;
 
     final newItem = FaxHistoryItemModel(
       id: 'fax_${DateTime.now().microsecondsSinceEpoch}',
       documentTitle: selectedDocument.name,
-      recipientLabel: 'To $recipient',
-      recipientShort: recipient,
-      faxNumber: faxNum,
+      recipientLabel: 'To $mockRecipient',
+      recipientShort: mockRecipient,
+      faxNumber: mockFaxNum,
       timestamp: 'Apr 15, 2026 · 10:24 AM',
       pagesCount: 4,
       confirmationId: 'FX-${DateTime.now().millisecond}21-ZQ',
@@ -173,7 +238,22 @@ class FaxController extends GetxController {
     Get.offNamed<void>(Routes.faxFailedRetry);
   }
 
-  void retryFailedFax() {
+  Future<void> retryFailedFax() async {
+    if (!_faxRepository.isMockMode) {
+      final item = activeHistoryItem;
+      if (item.id.isEmpty || item.faxNumber.isEmpty) return;
+      try {
+        await _faxRepository.retryFax(
+          faxId: item.id,
+          faxNumber: item.faxNumber,
+        );
+        await _loadFaxes();
+      } on ApiException catch (error) {
+        apiError.value = error.message;
+        Get.snackbar('Fax', error.message, snackPosition: SnackPosition.BOTTOM);
+      }
+      return;
+    }
     sendingProgress.value = 0.65;
     Get.offNamed<void>(Routes.faxSending);
   }
@@ -184,6 +264,9 @@ class FaxController extends GetxController {
 
   void openHistoryEntry(FaxHistoryItemModel item) {
     selectedHistoryId.value = item.id;
+    if (!_faxRepository.isMockMode && item.id.isNotEmpty) {
+      unawaited(_loadFaxDetails(item.id));
+    }
     switch (item.status) {
       case FaxTransmissionStatus.failed:
         Get.toNamed<void>(Routes.faxFailedRetry);
@@ -191,6 +274,17 @@ class FaxController extends GetxController {
         Get.toNamed<void>(Routes.faxSending);
       case FaxTransmissionStatus.delivered:
         Get.toNamed<void>(Routes.faxDetails);
+    }
+  }
+
+  Future<void> _loadFaxDetails(String faxId) async {
+    try {
+      await _faxRepository.getFax(faxId);
+      apiError.value =
+          'Fax detail response fields are not documented in the collection.';
+    } on ApiException catch (error) {
+      apiError.value = error.message;
+      Get.snackbar('Fax', error.message, snackPosition: SnackPosition.BOTTOM);
     }
   }
 

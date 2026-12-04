@@ -17,6 +17,19 @@ class ArticleDetailsView extends GetView<ArticlesController> {
       backgroundColor: AppColors.white,
       body: Obx(() {
         final article = controller.activeArticle;
+        if (article.id.isEmpty || controller.apiError.isNotEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                controller.apiError.value.isEmpty
+                    ? 'Article details are not available.'
+                    : controller.apiError.value,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+        }
         final heroPath = article.heroAsset.isNotEmpty
             ? article.heroAsset
             : article.thumbnailAsset;

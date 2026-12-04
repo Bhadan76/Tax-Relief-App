@@ -21,6 +21,18 @@ class IrsFormDetailsView extends GetView<DocumentsController> {
       gradientStyle: EtherealGradientStyle.home,
       body: Obx(() {
         final form = controller.activeIrsForm;
+        if (controller.apiError.isNotEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                controller.apiError.value,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMuted,
+              ),
+            ),
+          );
+        }
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
           child: Column(

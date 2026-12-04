@@ -129,6 +129,18 @@ class ArticlesView extends GetView<ArticlesController> {
           Expanded(
             child: Obx(() {
               final items = controller.filteredArticles;
+              if (controller.apiError.isNotEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      controller.apiError.value,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.bodyMuted,
+                    ),
+                  ),
+                );
+              }
               if (items.isEmpty) {
                 return Center(
                   child: Text(

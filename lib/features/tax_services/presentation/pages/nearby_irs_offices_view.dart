@@ -139,71 +139,86 @@ class NearbyIrsOfficesView extends GetView<TaxServicesController> {
                 ],
               ),
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${controller.offices.length} Results Near You',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      padding: EdgeInsets.zero,
-                      itemCount: controller.offices.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final office = controller.offices[index];
-                        return _OfficeResultCard(
-                          office: office,
-                          onTap: () => controller.openOfficeDetails(office),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: Material(
-                      color: const Color(0xFFDCF4F5),
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        onTap: () => Get.snackbar(
-                          'Map Centered',
-                          'Showing all 3 IRS offices on the map.',
-                          snackPosition: SnackPosition.BOTTOM,
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SvgPicture.asset(
-                              AppAssets.mapFoldTeal,
-                              width: 17,
-                              height: 17,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'View on Map',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryTealDark,
-                              ),
-                            ),
-                          ],
-                        ),
+              child: Obx(
+                () => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${controller.offices.length} Results Near You',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    if (controller.apiError.isNotEmpty)
+                      Text(
+                        controller.apiError.value,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          itemCount: controller.offices.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final office = controller.offices[index];
+                            return _OfficeResultCard(
+                              office: office,
+                              onTap: () => controller.openOfficeDetails(office),
+                            );
+                          },
+                        ),
+                      ),
+                    if (controller.apiError.isEmpty) ...[
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: Material(
+                          color: const Color(0xFFDCF4F5),
+                          borderRadius: BorderRadius.circular(14),
+                          child: InkWell(
+                            onTap: () => Get.snackbar(
+                              'Map Centered',
+                              'Showing all 3 IRS offices on the map.',
+                              snackPosition: SnackPosition.BOTTOM,
+                            ),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SvgPicture.asset(
+                                  AppAssets.mapFoldTeal,
+                                  width: 17,
+                                  height: 17,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'View on Map',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primaryTealDark,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),

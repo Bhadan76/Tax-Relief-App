@@ -45,6 +45,7 @@ class AiChatConversationView extends GetView<AiChatController> {
                       'Reading tax summary aloud...',
                       snackPosition: SnackPosition.BOTTOM,
                     ),
+                    onRetry: () => controller.retryMessage(message.id),
                   );
                 },
               ),
@@ -52,6 +53,9 @@ class AiChatConversationView extends GetView<AiChatController> {
           ),
           AiComposerBar(
             onSendText: (text) => controller.sendComposerMessage(text),
+            onAttach: controller.pickAttachment,
+            attachmentLabel: controller.attachmentName,
+            onClearAttachment: controller.clearAttachment,
             onCreditBadgeTap: controller.showOutOfCreditsDialog,
           ),
         ],
@@ -198,6 +202,7 @@ class _AiResponseCard extends StatelessWidget {
     required this.onThumbsUp,
     required this.onThumbsDown,
     required this.onSpeak,
+    required this.onRetry,
   });
 
   final ChatMessageModel message;
@@ -205,6 +210,7 @@ class _AiResponseCard extends StatelessWidget {
   final VoidCallback onThumbsUp;
   final VoidCallback onThumbsDown;
   final VoidCallback onSpeak;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -297,6 +303,13 @@ class _AiResponseCard extends StatelessWidget {
                       isActive: false,
                       onTap: onSpeak,
                     ),
+                    if (message.failed) ...[
+                      const SizedBox(width: 14),
+                      TextButton(
+                        onPressed: onRetry,
+                        child: const Text('Retry'),
+                      ),
+                    ],
                   ],
                 ),
               ],
