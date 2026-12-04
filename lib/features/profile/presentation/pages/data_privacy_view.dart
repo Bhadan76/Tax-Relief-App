@@ -55,7 +55,7 @@ class DataPrivacyView extends GetView<ProfileController> {
                       subtitle:
                           'Keep your AI conversations so you can continue them later.',
                       value: controller.saveChatHistory.value,
-                      onChanged: (v) => controller.saveChatHistory.value = v,
+                      onChanged: controller.updateSaveChatHistory,
                     ),
                     const Divider(height: 1, color: AppColors.borderLight),
                     _PrivacyToggleTile(
@@ -63,14 +63,14 @@ class DataPrivacyView extends GetView<ProfileController> {
                       subtitle:
                           'Share anonymous usage data to help us improve the app.',
                       value: controller.usageAnalytics.value,
-                      onChanged: (v) => controller.usageAnalytics.value = v,
+                      onChanged: controller.updateUsageAnalytics,
                     ),
                     const Divider(height: 1, color: AppColors.borderLight),
                     _PrivacyToggleTile(
                       title: 'Marketing emails',
                       subtitle: 'Tips, tax deadlines and product news.',
                       value: controller.marketingEmails.value,
-                      onChanged: (v) => controller.marketingEmails.value = v,
+                      onChanged: controller.updateMarketingEmails,
                     ),
                   ],
                 ),
@@ -98,31 +98,19 @@ class DataPrivacyView extends GetView<ProfileController> {
                   _PrivacyActionRow(
                     iconAsset: AppAssets.downloadTealBg,
                     label: 'Download my data',
-                    onTap: () => Get.snackbar(
-                      'Export Queued',
-                      'Your archive will be emailed shortly.',
-                      snackPosition: SnackPosition.BOTTOM,
-                    ),
+                    onTap: controller.exportMyData,
                   ),
                   const Divider(height: 1, color: AppColors.borderLight),
                   _PrivacyActionRow(
                     iconAsset: AppAssets.chatHistoryRow,
                     label: 'Delete all chats',
-                    onTap: () => Get.snackbar(
-                      'Chats Cleared',
-                      'AI conversation history removed.',
-                      snackPosition: SnackPosition.BOTTOM,
-                    ),
+                    onTap: controller.confirmDeleteAllChats,
                   ),
                   const Divider(height: 1, color: AppColors.borderLight),
                   _PrivacyActionRow(
                     iconAsset: AppAssets.iconFile,
                     label: 'Delete all documents',
-                    onTap: () => Get.snackbar(
-                      'Vault Cleared',
-                      'All uploaded documents removed.',
-                      snackPosition: SnackPosition.BOTTOM,
-                    ),
+                    onTap: controller.confirmDeleteAllDocuments,
                   ),
                 ],
               ),

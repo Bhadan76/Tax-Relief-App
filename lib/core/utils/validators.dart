@@ -11,6 +11,13 @@ abstract final class AppValidators {
     return null;
   }
 
+  static String? fullName(String? value) {
+    final name = value?.trim() ?? '';
+    if (name.isEmpty) return 'Full name is required';
+    if (name.length < 2) return 'Enter at least 2 characters';
+    return null;
+  }
+
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Email address is required';
@@ -22,11 +29,18 @@ abstract final class AppValidators {
   }
 
   static String? password(String? value) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Password is required';
     }
     if (value.length < 6) {
       return 'Password must be at least 6 characters';
+    }
+    return null;
+  }
+
+  static String? loginPassword(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Password is required';
     }
     return null;
   }
@@ -44,8 +58,11 @@ abstract final class AppValidators {
     if (value == null || value.trim().isEmpty) {
       return 'Phone number is required';
     }
+    if (!RegExp(r'^[0-9\s()+.-]+$').hasMatch(value.trim())) {
+      return 'Enter a valid phone number';
+    }
     final digits = value.replaceAll(RegExp(r'\D'), '');
-    if (digits.length < 7) {
+    if (digits.length < 7 || digits.length > 15) {
       return 'Enter a valid phone number';
     }
     return null;

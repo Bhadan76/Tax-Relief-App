@@ -113,6 +113,21 @@ class IrsFormsBrowseView extends GetView<DocumentsController> {
           const SizedBox(height: 12),
           Expanded(
             child: Obx(() {
+              if (controller.isLoading.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (controller.apiError.isNotEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      controller.apiError.value,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.bodyMuted,
+                    ),
+                  ),
+                );
+              }
               final forms = controller.filteredIrsForms;
               if (forms.isEmpty) {
                 return Center(

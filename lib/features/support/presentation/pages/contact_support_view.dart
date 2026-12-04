@@ -62,7 +62,12 @@ class ContactSupportView extends GetView<SupportController> {
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     isExpanded: true,
-                    value: controller.selectedTopic.value,
+                    value:
+                        SupportController.supportTopics.contains(
+                          controller.selectedTopic.value,
+                        )
+                        ? controller.selectedTopic.value
+                        : null,
                     icon: SvgPicture.asset(
                       AppAssets.faqChevronDown,
                       width: 14,
@@ -177,7 +182,9 @@ class ContactSupportView extends GetView<SupportController> {
                       Expanded(
                         child: Text(
                           controller.hasAttachment.value
-                              ? 'screenshot_fax_error.png attached'
+                              ? controller.screenshotName.value.isEmpty
+                                    ? 'screenshot_fax_error.png attached'
+                                    : '${controller.screenshotName.value} attached'
                               : 'Attach a screenshot (optional)',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13.5,

@@ -48,7 +48,9 @@ class SupportRequestSentView extends GetView<SupportController> {
               ),
               const SizedBox(height: 10),
               Text(
-                "Ticket ${controller.ticketNumber.value}. We'll reply to ${controller.emailController.text.trim()} within 24 hours.",
+                controller.ticketNumber.value.isEmpty
+                    ? "We'll reply to ${controller.emailController.text.trim()} within 24 hours."
+                    : "Ticket ${controller.ticketNumber.value}. We'll reply to ${controller.emailController.text.trim()} within 24 hours.",
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 14,

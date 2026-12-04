@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../data/models/subscription_models.dart';
 import '../../data/repositories/subscription_repository.dart';
 import '../../../../app/routes/app_routes.dart';
+import '../../../../core/network/api_exception.dart';
 
 /// MVC controller managing billing cycle selection, plan upgrades, and details.
 class SubscriptionController extends GetxController {
@@ -11,28 +14,38 @@ class SubscriptionController extends GetxController {
 
   final SubscriptionRepository _repository;
 
-  late final List<SubscriptionPlanModel> plans;
+  final RxList<SubscriptionPlanModel> plans = <SubscriptionPlanModel>[].obs;
+  final RxBool isLoading = false.obs;
 
   final RxBool isAnnual = false.obs;
   final RxString selectedPlanId = 'premium_tier'.obs;
   final Rx<SubscriptionDetailsModel> activeDetails =
-      const SubscriptionDetailsModel(
-        planName: 'Premium Monthly',
-        statusLabel: 'Active',
-        price: r'$14.99',
-        periodLabel: '/month',
-        renewalNote: 'Renews automatically on Dec 16, 2026',
-        startedAt: 'Nov 16, 2026',
-        nextBillingAt: 'Dec 16, 2026',
-        autoRenew: true,
-        billedThrough: 'App Store',
-      ).obs;
+      SubscriptionDetailsModel.empty.obs;
 
   @override
   void onInit() {
     super.onInit();
-    plans = _repository.getPlans();
-    activeDetails.value = _repository.getActiveDetails();
+    unawaited(_loadPlans());
+    unawaited(_loadActiveDetails());
+  }
+
+  Future<void> _loadPlans() async {
+    isLoading.value = true;
+    try {
+      plans.assignAll(await _repository.getPlans());
+    } on ApiException catch (error) {
+      _showApiError(error);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> _loadActiveDetails() async {
+    try {
+      activeDetails.value = await _repository.getActiveDetails();
+    } on ApiException catch (error) {
+      _showApiError(error);
+    }
   }
 
   void setAnnualBilling(bool annual) {
@@ -43,18 +56,44 @@ class SubscriptionController extends GetxController {
     selectedPlanId.value = planId;
   }
 
-  void subscribeSelectedPlan() {
-    final chosen = plans.firstWhere(
-      (p) => p.id == selectedPlanId.value,
-      orElse: () => plans.last,
-    );
-    final cycle = isAnnual.value ? 'Annual' : 'Monthly';
-    Get.snackbar(
-      'Subscription Activated',
-      '${chosen.name} ($cycle) selected.',
-      snackPosition: SnackPosition.BOTTOM,
-    );
-    Get.toNamed<void>(Routes.subscriptionDetails);
+  Future<void> subscribeSelectedPlan() async {
+    if (plans.isEmpty || isLoading.value) return;
+    final chosen = plans.firstWhereOrNull((p) => p.id == selectedPlanId.value);
+    if (chosen == null) {
+      Get.snackbar(
+        'Subscription',
+        'Select an available plan before continuing.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+    if (_repository.isMockMode) {
+      Get.toNamed<void>(Routes.subscriptionDetails);
+      return;
+    }
+    if (!_repository.devActionsEnabled) {
+      Get.snackbar(
+        'Purchases unavailable',
+        'Plan purchases are not configured in this app build.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+    isLoading.value = true;
+    try {
+      await _repository.activateDevelopmentPlan(chosen.id);
+      Get.snackbar(
+        'Subscription Updated',
+        'Your plan selection has been submitted.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      await _loadActiveDetails();
+      Get.toNamed<void>(Routes.subscriptionDetails);
+    } on ApiException catch (error) {
+      _showApiError(error);
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void openChangePlan() {
@@ -74,15 +113,30 @@ class SubscriptionController extends GetxController {
             child: const Text('Keep Plan'),
           ),
           TextButton(
-            onPressed: () {
-              activeDetails.value = activeDetails.value.copyWith(
-                autoRenew: false,
-                renewalNote: 'Expires on Dec 16, 2026 (auto-renew off)',
-              );
+            onPressed: () async {
               Get.back<void>();
+              if (_repository.isMockMode) {
+                activeDetails.value = activeDetails.value.copyWith(
+                  autoRenew: false,
+                  renewalNote: 'Auto-renewal is disabled.',
+                );
+                return;
+              }
+              if (_repository.devActionsEnabled) {
+                isLoading.value = true;
+                try {
+                  await _repository.cancelDevelopmentSubscription();
+                  await _loadActiveDetails();
+                } on ApiException catch (error) {
+                  _showApiError(error);
+                } finally {
+                  isLoading.value = false;
+                }
+                return;
+              }
               Get.snackbar(
-                'Auto-Renew Disabled',
-                'Your subscription will remain active until Dec 16, 2026.',
+                'Manage in Store',
+                'Subscriptions are managed by your app store.',
                 snackPosition: SnackPosition.BOTTOM,
               );
             },
@@ -100,10 +154,26 @@ class SubscriptionController extends GetxController {
     Get.toNamed<void>(Routes.trialExpiredPaywall);
   }
 
-  void restorePurchases() {
+  Future<void> restorePurchases() async {
+    isLoading.value = true;
+    try {
+      await _repository.restorePurchases();
+      Get.snackbar(
+        'Restore Requested',
+        'Your purchase restore request has been submitted.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } on ApiException catch (error) {
+      _showApiError(error);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void _showApiError(ApiException error) {
     Get.snackbar(
-      'Purchases Restored',
-      'Your App Store subscription is up to date.',
+      'Subscription',
+      error.message,
       snackPosition: SnackPosition.BOTTOM,
     );
   }

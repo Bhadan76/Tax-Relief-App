@@ -67,12 +67,18 @@ class _LoginViewState extends State<LoginView> {
               const SizedBox(height: 6),
               Text(AppStrings.loginTitle, style: AppTextStyles.authHeadline),
               const SizedBox(height: 28),
-              RoundedInputField(
-                label: AppStrings.emailAddress,
-                hintText: AppStrings.enterYourEmail,
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                validator: AppValidators.email,
+              Obx(
+                () => RoundedInputField(
+                  label: AppStrings.emailAddress,
+                  hintText: AppStrings.enterYourEmail,
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: AppValidators.email,
+                  externalError: _controller.loginEmailError.value.isEmpty
+                      ? null
+                      : _controller.loginEmailError.value,
+                  onChanged: (_) => _controller.loginEmailError.value = '',
+                ),
               ),
               const SizedBox(height: 16),
               Obx(
@@ -85,7 +91,7 @@ class _LoginViewState extends State<LoginView> {
                   textInputAction: TextInputAction.done,
                   borderRadius: 37,
                   onToggleObscure: _controller.obscureLoginPassword.toggle,
-                  validator: AppValidators.password,
+                  validator: AppValidators.loginPassword,
                 ),
               ),
               const SizedBox(height: 8),

@@ -19,8 +19,34 @@ class FolderPdfsView extends GetView<DocumentsController> {
     return EtherealScaffold(
       gradientStyle: EtherealGradientStyle.home,
       body: Obx(() {
+        if (controller.isLoading.value) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (controller.apiError.isNotEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                controller.apiError.value,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMuted,
+              ),
+            ),
+          );
+        }
         final category =
-            controller.activeCategory.value ?? controller.categories.first;
+            controller.activeCategory.value ??
+            (controller.categories.isEmpty
+                ? null
+                : controller.categories.first);
+        if (category == null) {
+          return Center(
+            child: Text(
+              'No document folders are available.',
+              style: AppTextStyles.bodyMuted,
+            ),
+          );
+        }
         final docs = controller.folderDocuments;
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),

@@ -147,7 +147,7 @@ abstract final class AppPages {
     GetPage<void>(
       name: Routes.aiDisclaimer,
       page: () => const AiDisclaimerView(),
-      binding: AiChatBinding(),
+      binding: AiDisclaimerPageBinding(),
     ),
 
     // Subscription & Billing
@@ -342,10 +342,19 @@ abstract final class AppPages {
     GetPage<void>(
       name: Routes.termsConditions,
       page: () => LegalDocumentView.terms(),
+      binding: SupportBinding(),
     ),
     GetPage<void>(
       name: Routes.privacyPolicy,
       page: () => LegalDocumentView.privacy(),
+      binding: SupportBinding(),
     ),
   ];
+}
+
+class AiDisclaimerPageBinding extends Bindings {
+  @override
+  void dependencies() {
+    AiChatBinding().dependencies();
+  }
 }

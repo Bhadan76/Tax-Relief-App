@@ -23,6 +23,7 @@ class RoundedInputField extends StatelessWidget {
     this.borderColor = AppColors.borderInput,
     this.readOnly = false,
     this.onChanged,
+    this.externalError,
   });
 
   final String label;
@@ -39,6 +40,7 @@ class RoundedInputField extends StatelessWidget {
   final Color borderColor;
   final bool readOnly;
   final ValueChanged<String>? onChanged;
+  final String? externalError;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +73,7 @@ class RoundedInputField extends StatelessWidget {
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(borderRadius),
                     border: Border.all(
-                      color: fieldState.hasError
+                      color: fieldState.hasError || externalError != null
                           ? AppColors.errorRed
                           : borderColor,
                       width: 1,
@@ -126,12 +128,12 @@ class RoundedInputField extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (fieldState.hasError) ...[
+                if (fieldState.hasError || externalError != null) ...[
                   const SizedBox(height: 4),
                   Padding(
                     padding: const EdgeInsets.only(left: 12),
                     child: Text(
-                      fieldState.errorText ?? '',
+                      externalError ?? fieldState.errorText ?? '',
                       style: AppTextStyles.fieldLabel.copyWith(
                         fontSize: 11,
                         color: AppColors.errorRed,

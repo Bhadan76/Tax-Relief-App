@@ -22,80 +22,83 @@ class HomeView extends GetView<HomeController> {
   Widget build(BuildContext context) {
     return EtherealScaffold(
       gradientStyle: EtherealGradientStyle.home,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppDimensions.homeHorizontalPadding,
-          16,
-          AppDimensions.homeHorizontalPadding,
-          120,
-        ),
-        children: [
-          _buildHeaderRow(),
-          const SizedBox(height: 24),
-          FreeTrialCard(
-            timeLeft: controller.profile.trialTimeRemaining,
-            onUpgradeTap: controller.openUpgradePlan,
+      body: Obx(
+        () => ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppDimensions.homeHorizontalPadding,
+            16,
+            AppDimensions.homeHorizontalPadding,
+            120,
           ),
-          const SizedBox(height: 22),
-          TaxPromptBox(
-            suggestions: controller.promptSuggestions,
-            onSubmit: controller.submitPrompt,
-            onMoreTap: () => controller.submitPrompt(null),
-          ),
-          const SizedBox(height: 36),
-          _SectionHeader(
-            title: AppStrings.recentActivities,
-            onSeeAllTap: controller.openChatHistory,
-          ),
-          const SizedBox(height: 12),
-          ...List.generate(controller.recentActivities.length, (index) {
-            final item = controller.recentActivities[index];
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: index == controller.recentActivities.length - 1
-                    ? 0
-                    : 10,
-              ),
-              child: RecentActivityTile(
-                activity: item,
-                onTap: () => controller.submitPrompt(item.title),
-              ),
-            );
-          }),
-          const SizedBox(height: 22),
-          _SectionHeader(
-            title: AppStrings.taxResources,
-            onSeeAllTap: controller.openArticlesHub,
-          ),
-          const SizedBox(height: 14),
-          _buildResourceCategoryChips(),
-          const SizedBox(height: 13),
-          Obx(() {
-            final articles = controller.filteredArticles;
-            if (articles.isEmpty) {
+          children: [
+            _buildHeaderRow(),
+            const SizedBox(height: 24),
+            FreeTrialCard(
+              timeLeft: controller.profile.value.trialTimeRemaining,
+              onUpgradeTap: controller.openUpgradePlan,
+            ),
+            const SizedBox(height: 22),
+            TaxPromptBox(
+              suggestions: controller.promptSuggestions,
+              onSubmit: controller.submitPrompt,
+              onMoreTap: () => controller.submitPrompt(null),
+            ),
+            const SizedBox(height: 36),
+            _SectionHeader(
+              title: AppStrings.recentActivities,
+              onSeeAllTap: controller.openChatHistory,
+            ),
+            const SizedBox(height: 12),
+            ...List.generate(controller.recentActivities.length, (index) {
+              final item = controller.recentActivities[index];
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  'No articles in ${controller.selectedCategory.value} yet.',
-                  style: AppTextStyles.bodyMuted,
+                padding: EdgeInsets.only(
+                  bottom: index == controller.recentActivities.length - 1
+                      ? 0
+                      : 10,
+                ),
+                child: RecentActivityTile(
+                  activity: item,
+                  onTap: () => controller.submitPrompt(item.title),
                 ),
               );
-            }
-            return Column(
-              children: List.generate(articles.length, (index) {
+            }),
+            const SizedBox(height: 22),
+            _SectionHeader(
+              title: AppStrings.taxResources,
+              onSeeAllTap: controller.openArticlesHub,
+            ),
+            const SizedBox(height: 14),
+            _buildResourceCategoryChips(),
+            const SizedBox(height: 13),
+            Obx(() {
+              final articles = controller.filteredArticles;
+              if (articles.isEmpty) {
                 return Padding(
-                  padding: EdgeInsets.only(
-                    bottom: index == articles.length - 1 ? 0 : 10,
-                  ),
-                  child: TaxResourceCard(
-                    article: articles[index],
-                    onTap: () => controller.openArticlesHub(articles[index].id),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'No articles in ${controller.selectedCategory.value} yet.',
+                    style: AppTextStyles.bodyMuted,
                   ),
                 );
-              }),
-            );
-          }),
-        ],
+              }
+              return Column(
+                children: List.generate(articles.length, (index) {
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: index == articles.length - 1 ? 0 : 10,
+                    ),
+                    child: TaxResourceCard(
+                      article: articles[index],
+                      onTap: () =>
+                          controller.openArticlesHub(articles[index].id),
+                    ),
+                  );
+                }),
+              );
+            }),
+          ],
+        ),
       ),
     );
   }
@@ -112,7 +115,7 @@ class HomeView extends GetView<HomeController> {
           ),
           child: ClipOval(
             child: Image.asset(
-              controller.profile.avatarAsset,
+              controller.profile.value.avatarAsset,
               fit: BoxFit.cover,
             ),
           ),
@@ -132,7 +135,7 @@ class HomeView extends GetView<HomeController> {
                 ),
               ),
               Text(
-                'Hey, ${controller.profile.firstName}',
+                'Hey, ${controller.profile.value.firstName}',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,

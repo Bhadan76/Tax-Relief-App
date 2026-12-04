@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,12 +14,18 @@ class AiComposerBar extends StatefulWidget {
     this.controller,
     this.onSend,
     this.onSendText,
+    this.onAttach,
+    this.attachmentLabel,
+    this.onClearAttachment,
     this.creditBadgeText = '1 Credit/Message',
   });
 
   final TextEditingController? controller;
   final VoidCallback? onSend;
-  final ValueChanged<String>? onSendText;
+  final Future<void> Function(String text)? onSendText;
+  final VoidCallback? onAttach;
+  final String? attachmentLabel;
+  final VoidCallback? onClearAttachment;
   final VoidCallback onCreditBadgeTap;
   final String creditBadgeText;
 
@@ -37,12 +45,12 @@ class _AiComposerBarState extends State<AiComposerBar> {
     super.dispose();
   }
 
-  void _handleSend() {
+  Future<void> _handleSend() async {
     if (widget.onSendText != null) {
       final text = _controller.text.trim();
       if (text.isEmpty) return;
+      await widget.onSendText!(text);
       _controller.clear();
-      widget.onSendText!(text);
       return;
     }
     widget.onSend?.call();
@@ -113,13 +121,57 @@ class _AiComposerBarState extends State<AiComposerBar> {
             ],
           ),
           const SizedBox(height: 8),
+          if (widget.attachmentLabel != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.attach_file,
+                    color: Color(0xFF9CA3AF),
+                    size: 15,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      widget.attachmentLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        color: const Color(0xFF9CA3AF),
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: widget.onClearAttachment,
+                    child: const Icon(
+                      Icons.close,
+                      color: Color(0xFF9CA3AF),
+                      size: 15,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Row(
             children: [
+              if (widget.onAttach != null)
+                IconButton(
+                  onPressed: widget.onAttach,
+                  tooltip: 'Attach a file',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(
+                    Icons.attach_file,
+                    color: Color(0xFF9CA3AF),
+                    size: 19,
+                  ),
+                ),
               Expanded(
                 child: TextField(
                   controller: _controller,
                   textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _handleSend(),
+                  onSubmitted: (_) => unawaited(_handleSend()),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 14,
                     color: AppColors.white,
@@ -156,7 +208,7 @@ class _AiComposerBarState extends State<AiComposerBar> {
                 color: AppColors.white,
                 shape: const CircleBorder(),
                 child: InkWell(
-                  onTap: _handleSend,
+                  onTap: () => unawaited(_handleSend()),
                   customBorder: const CircleBorder(),
                   child: SizedBox(
                     width: 34,

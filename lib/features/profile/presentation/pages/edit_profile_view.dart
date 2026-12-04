@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -46,23 +48,32 @@ class EditProfileView extends GetView<ProfileController> {
                     color: const Color(0xFFFCD34D),
                     border: Border.all(color: Colors.white, width: 3),
                   ),
-                  child: Center(
-                    child: SvgPicture.asset(
-                      AppAssets.avatarIllustratedFace,
-                      width: 56,
-                      height: 56,
-                    ),
-                  ),
+                  child: Obx(() {
+                    final path = controller.selectedAvatarPath.value;
+                    if (path == null) {
+                      return Center(
+                        child: SvgPicture.asset(
+                          AppAssets.avatarIllustratedFace,
+                          width: 56,
+                          height: 56,
+                        ),
+                      );
+                    }
+                    return ClipOval(
+                      child: Image.file(
+                        File(path),
+                        width: 82,
+                        height: 82,
+                        fit: BoxFit.cover,
+                      ),
+                    );
+                  }),
                 ),
                 Positioned(
                   right: -2,
                   bottom: 0,
                   child: GestureDetector(
-                    onTap: () => Get.snackbar(
-                      'Profile Photo',
-                      'Select a profile photo from your device gallery.',
-                      snackPosition: SnackPosition.BOTTOM,
-                    ),
+                    onTap: controller.pickAvatar,
                     child: Container(
                       width: 28,
                       height: 28,
@@ -84,20 +95,24 @@ class EditProfileView extends GetView<ProfileController> {
               ],
             ),
             const SizedBox(height: 14),
-            Text(
-              'Thabo Nkosi',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 18.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+            Obx(
+              () => Text(
+                controller.profile.value.fullName,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 18.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
             const SizedBox(height: 3),
-            Text(
-              'thabo.nkosi@email.com',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13.5,
-                color: AppColors.textMuted,
+            Obx(
+              () => Text(
+                controller.profile.value.email,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  color: AppColors.textMuted,
+                ),
               ),
             ),
             const SizedBox(height: 28),
@@ -112,6 +127,7 @@ class EditProfileView extends GetView<ProfileController> {
               hintText: 'Enter Your Email',
               controller: controller.emailController,
               keyboardType: TextInputType.emailAddress,
+              readOnly: true,
             ),
             const SizedBox(height: 16),
             Align(

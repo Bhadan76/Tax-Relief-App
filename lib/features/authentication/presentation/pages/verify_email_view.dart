@@ -97,7 +97,7 @@ class VerifyEmailView extends GetView<AuthController> {
                   ),
                   GestureDetector(
                     onTap: seconds == 0
-                        ? () => controller.startVerifyCountdown()
+                        ? controller.resendVerificationCode
                         : null,
                     child: Text(
                       seconds > 0
